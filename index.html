@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luminary — Premium Image Gallery</title>
+  <meta name="description" content="A stunning, award-winning portfolio image gallery showcasing nature, architecture, and abstract photography with immersive lightbox and 3D card effects." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@400;700&display=swap" rel="stylesheet" />
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       CSS
+  ═══════════════════════════════════════════════════════════════ -->
+  <style>
+    /* ─── Reset & Tokens ─────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:          #0a0a0f;
+      --surface:     #111118;
+      --surface-2:   #1a1a26;
+      --border:      rgba(255,255,255,0.07);
+      --text:        #e8e8f0;
+      --text-muted:  #6e6e8a;
+      --accent:      #7c6dfa;
+      --accent-2:    #fa6db0;
+      --gold:        #f0c060;
+      --radius:      16px;
+      --card-radius: 18px;
+      --transition:  0.45s cubic-bezier(0.23, 1, 0.32, 1);
+      --glow:        0 0 60px rgba(124, 109, 250, 0.18);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ─── Animated Background Gradient ──────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 40% at 20% 10%, rgba(124,109,250,0.12) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 30% at 80% 80%, rgba(250,109,176,0.08) 0%, transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ─── Header ─────────────────────────────────────────────────── */
+    header {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 80px 24px 48px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 20px;
+    }
+
+    .eyebrow::before,
+    .eyebrow::after {
+      content: '';
+      display: block;
+      width: 28px;
+      height: 1px;
+      background: var(--accent);
+      opacity: 0.6;
+    }
+
+    h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2.8rem, 6vw, 5.5rem);
+      font-weight: 700;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #fff 30%, #b8b0ff 70%, var(--accent-2) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 18px;
+    }
+
+    .subtitle {
+      font-size: 1rem;
+      color: var(--text-muted);
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      max-width: 460px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    /* ─── Filter Bar ─────────────────────────────────────────────── */
+    .filter-bar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 18px 24px;
+      background: rgba(10, 10, 15, 0.75);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 60px;
+    }
+
+    .filter-btn {
+      position: relative;
+      padding: 9px 22px;
+      border-radius: 100px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      overflow: hidden;
+    }
+
+    .filter-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      border-radius: inherit;
+    }
+
+    .filter-btn span { position: relative; z-index: 1; }
+
+    .filter-btn:hover {
+      border-color: rgba(124, 109, 250, 0.5);
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 8px 24px rgba(124,109,250,0.2);
+    }
+
+    .filter-btn.active {
+      border-color: transparent;
+      color: #fff;
+      box-shadow: 0 8px 30px rgba(124,109,250,0.35);
+    }
+
+    .filter-btn.active::before { opacity: 1; }
+
+    /* ─── Gallery Grid ───────────────────────────────────────────── */
+    .gallery-section {
+      position: relative;
+      z-index: 5;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 24px 120px;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 28px;
+    }
+
+    @media (max-width: 768px) {
+      .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
+      h1 { font-size: 2.4rem; }
+      header { padding: 56px 24px 36px; }
+    }
+
+    @media (max-width: 480px) {
+      .gallery-grid { grid-template-columns: 1fr; gap: 16px; }
+      .filter-bar { gap: 8px; padding: 14px 16px; }
+      .filter-btn { padding: 8px 16px; font-size: 12px; }
+    }
+
+    /* ─── Gallery Card ───────────────────────────────────────────── */
+    .card-wrapper {
+      perspective: 1000px;
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .card-wrapper.revealed {
+      animation: revealCard 0.6s cubic-bezier(0.23,1,0.32,1) forwards;
+    }
+
+    .card-wrapper.hidden {
+      opacity: 0 !important;
+      transform: scale(0.88) !important;
+      pointer-events: none;
+    }
+
+    .card-wrapper.hiding {
+      opacity: 0 !important;
+      transform: scale(0.88) translateY(12px) !important;
+    }
+
+    @keyframes revealCard {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .gallery-card {
+      position: relative;
+      border-radius: var(--card-radius);
+      overflow: hidden;
+      cursor: pointer;
+      transform-style: preserve-3d;
+      transition: box-shadow 0.4s ease;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+      will-change: transform;
+    }
+
+    .gallery-card:hover {
+      box-shadow:
+        0 24px 60px rgba(0,0,0,0.6),
+        0 0 0 1px rgba(124,109,250,0.3),
+        var(--glow);
+    }
+
+    .card-img-wrap {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+    }
+
+    .card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform var(--transition), filter var(--transition);
+      will-change: transform;
+    }
+
+    .gallery-card:hover .card-img-wrap img {
+      transform: scale(1.07);
+      filter: brightness(0.75) saturate(1.2);
+    }
+
+    /* Shimmer overlay on hover */
+    .card-img-wrap::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(255,255,255,0.07) 0%,
+        transparent 50%,
+        rgba(124,109,250,0.08) 100%
+      );
+      opacity: 0;
+      transition: opacity var(--transition);
+      pointer-events: none;
+    }
+
+    .gallery-card:hover .card-img-wrap::after { opacity: 1; }
+
+    /* Card Info Overlay */
+    .card-info {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 48px 22px 22px;
+      background: linear-gradient(to top, rgba(5,5,12,0.95) 0%, transparent 100%);
+      transform: translateY(6px);
+      opacity: 0;
+      transition: opacity var(--transition), transform var(--transition);
+    }
+
+    .gallery-card:hover .card-info {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card-category {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+      padding: 3px 10px;
+      border-radius: 100px;
+      background: rgba(124,109,250,0.15);
+      border: 1px solid rgba(124,109,250,0.25);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #fff;
+      letter-spacing: -0.01em;
+      line-height: 1.3;
+    }
+
+    .card-subtitle {
+      font-size: 12px;
+      color: rgba(255,255,255,0.55);
+      margin-top: 3px;
+    }
+
+    /* Open icon */
+    .card-open-icon {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: rgba(10,10,15,0.65);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transform: scale(0.7) rotate(-10deg);
+      transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+    }
+
+    .gallery-card:hover .card-open-icon {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    .card-open-icon svg { width: 16px; height: 16px; }
+
+    /* Loading shimmer */
+    .card-img-wrap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.04) 50%, transparent 100%);
+      background-size: 200% 100%;
+      animation: shimmer 2s ease infinite;
+      z-index: 1;
+    }
+
+    @keyframes shimmer {
+      from { background-position: -200% 0; }
+      to   { background-position: 200% 0; }
+    }
+
+    /* ─── Lightbox ───────────────────────────────────────────────── */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    #lightbox.open {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .lightbox-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 4, 10, 0.92);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+    }
+
+    .lightbox-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 1100px;
+      padding: 24px;
+    }
+
+    .lightbox-img-wrap {
+      position: relative;
+      width: 100%;
+      max-height: 72vh;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow:
+        0 40px 100px rgba(0,0,0,0.7),
+        0 0 0 1px rgba(255,255,255,0.08);
+      transform: scale(0.92) translateY(20px);
+      transition: transform 0.45s cubic-bezier(0.23,1,0.32,1);
+    }
+
+    #lightbox.open .lightbox-img-wrap {
+      transform: scale(1) translateY(0);
+    }
+
+    #lightbox-img {
+      display: block;
+      width: 100%;
+      max-height: 72vh;
+      object-fit: contain;
+      border-radius: 20px;
+      transition: opacity 0.25s ease;
+    }
+
+    #lightbox-img.fading { opacity: 0; }
+
+    .lightbox-meta {
+      margin-top: 20px;
+      text-align: center;
+      transform: translateY(10px);
+      opacity: 0;
+      transition: opacity 0.4s ease 0.15s, transform 0.4s ease 0.15s;
+    }
+
+    #lightbox.open .lightbox-meta {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .lb-category {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    #lightbox-title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(1.3rem, 3vw, 2rem);
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: -0.02em;
+    }
+
+    #lightbox-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .lb-counter {
+      margin-top: 16px;
+      font-size: 12px;
+      color: rgba(255,255,255,0.35);
+      letter-spacing: 0.1em;
+    }
+
+    /* Nav Buttons */
+    .lb-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 2;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(20,20,32,0.75);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.25s ease;
+      font-size: 0;
+    }
+
+    .lb-btn:hover {
+      background: rgba(124,109,250,0.3);
+      border-color: rgba(124,109,250,0.5);
+      transform: translateY(-50%) scale(1.08);
+      box-shadow: 0 8px 30px rgba(124,109,250,0.3);
+    }
+
+    .lb-btn svg { width: 20px; height: 20px; pointer-events: none; }
+
+    #lb-prev { left: -10px; }
+    #lb-next { right: -10px; }
+
+    @media (max-width: 768px) {
+      #lb-prev { left: 8px; }
+      #lb-next { right: 8px; }
+      .lb-btn { width: 44px; height: 44px; }
+    }
+
+    /* Close Button */
+    #lb-close {
+      position: fixed;
+      top: 24px;
+      right: 28px;
+      z-index: 1001;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(20,20,32,0.75);
+      backdrop-filter: blur(12px);
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0;
+      transition: all 0.25s ease;
+    }
+
+    #lb-close:hover {
+      background: rgba(250,109,176,0.3);
+      border-color: rgba(250,109,176,0.5);
+      transform: scale(1.1) rotate(90deg);
+    }
+
+    #lb-close svg { width: 18px; height: 18px; pointer-events: none; }
+
+    /* ─── Footer ─────────────────────────────────────────────────── */
+    footer {
+      position: relative;
+      z-index: 5;
+      text-align: center;
+      padding: 40px 24px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    footer span {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 600;
+    }
+
+    /* ─── Misc ───────────────────────────────────────────────────── */
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+      border-radius: 4px;
+    }
+
+    ::selection { background: rgba(124,109,250,0.35); }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Header ─────────────────────────────────────────────────── -->
+  <header>
+    <p class="eyebrow"><span>Portfolio</span></p>
+    <h1>Luminary Gallery</h1>
+    <p class="subtitle">A curated collection of breathtaking moments captured across the world — from misty forests to neon-lit skylines.</p>
+  </header>
+
+  <!-- ─── Filter Bar ────────────────────────────────────────────── -->
+  <nav class="filter-bar" id="filter-bar" aria-label="Category filters">
+    <button class="filter-btn active" data-filter="all"          id="filter-all"><span>All Works</span></button>
+    <button class="filter-btn"        data-filter="nature"       id="filter-nature"><span>🌿 Nature</span></button>
+    <button class="filter-btn"        data-filter="architecture" id="filter-architecture"><span>🏛 Architecture</span></button>
+    <button class="filter-btn"        data-filter="abstract"     id="filter-abstract"><span>✦ Abstract</span></button>
+  </nav>
+
+  <!-- ─── Gallery ──────────────────────────────────────────────── -->
+  <main class="gallery-section">
+    <div class="gallery-grid" id="gallery-grid" role="list"></div>
+  </main>
+
+  <!-- ─── Lightbox ─────────────────────────────────────────────── -->
+  <div id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">
+    <div class="lightbox-backdrop" id="lb-backdrop"></div>
+    <div class="lightbox-inner">
+      <div class="lightbox-img-wrap">
+        <button class="lb-btn" id="lb-prev" aria-label="Previous image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <img id="lightbox-img" src="" alt="" />
+        <button class="lb-btn" id="lb-next" aria-label="Next image">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+      <div class="lightbox-meta">
+        <div class="lb-category" id="lightbox-category"></div>
+        <div id="lightbox-title"></div>
+        <div id="lightbox-subtitle"></div>
+        <div class="lb-counter" id="lb-counter"></div>
+      </div>
+    </div>
+    <button id="lb-close" aria-label="Close lightbox">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+  </div>
+
+  <!-- ─── Footer ───────────────────────────────────────────────── -->
+  <footer>
+    Crafted with passion &nbsp;&middot;&nbsp; <span>Luminary Gallery</span> &nbsp;&middot;&nbsp; &copy; 2026
+  </footer>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       JAVASCRIPT
+  ═══════════════════════════════════════════════════════════════ -->
+  <script>
+    /* ─── Image Data ─────────────────────────────────────────────── */
+    const IMAGES = [
+      {
+        id: 1,
+        src:      'nature_forest_1781941344036.png',
+        category: 'nature',
+        title:    'Enchanted Forest',
+        subtitle: 'Golden Hour · Mountain Range',
+      },
+      {
+        id: 2,
+        src:      'nature_ocean_1781941354916.png',
+        category: 'nature',
+        title:    'Turquoise Cove',
+        subtitle: 'Aerial View · Coastal Cliffs',
+      },
+      {
+        id: 3,
+        src:      'arch_skyscraper_1781941367176.png',
+        category: 'architecture',
+        title:    'Glass Spire',
+        subtitle: 'Urban Form · Steel & Sky',
+      },
+      {
+        id: 4,
+        src:      'arch_brutalist_1781941380399.png',
+        category: 'architecture',
+        title:    'Concrete Sublime',
+        subtitle: 'Brutalist Series · Shadows',
+      },
+      {
+        id: 5,
+        src:      'abstract_fluid_1781941393207.png',
+        category: 'abstract',
+        title:    'Liquid Neon',
+        subtitle: 'Fluid Art · Macro Study',
+      },
+      {
+        id: 6,
+        src:      'abstract_geometry_1781941404936.png',
+        category: 'abstract',
+        title:    'Sacred Geometry',
+        subtitle: 'Digital Art · Deep Space',
+      },
+      {
+        id: 7,
+        src:      'nature_aurora_1781941425526.png',
+        category: 'nature',
+        title:    'Aurora Reflections',
+        subtitle: 'Northern Lights · Iceland',
+      },
+      {
+        id: 8,
+        src:      'arch_bridge_1781941436009.png',
+        category: 'architecture',
+        title:    'Blue Hour Bridge',
+        subtitle: 'Long Exposure · City Lights',
+      },
+      {
+        id: 9,
+        src:      'abstract_light_1781941448082.png',
+        category: 'abstract',
+        title:    'Neon Trails',
+        subtitle: 'Light Painting · Studio',
+      },
+    ];
+
+    /* ─── Config ─────────────────────────────────────────────────── */
+    // Images are served from the same folder as index.html.
+    // Copy the 9 PNG files (generated by Antigravity) into this folder,
+    // or update this path to point to wherever you store them.
+    const IMG_BASE = '';   // empty = same directory as index.html
+
+    /* ─── State ──────────────────────────────────────────────────── */
+    let activeFilter = 'all';
+    let lbIndex      = 0;
+    let visibleItems = [];
+
+    /* ─── DOM Refs ───────────────────────────────────────────────── */
+    const grid       = document.getElementById('gallery-grid');
+    const filterBar  = document.getElementById('filter-bar');
+    const lightbox   = document.getElementById('lightbox');
+    const lbImg      = document.getElementById('lightbox-img');
+    const lbTitle    = document.getElementById('lightbox-title');
+    const lbSubtitle = document.getElementById('lightbox-subtitle');
+    const lbCat      = document.getElementById('lightbox-category');
+    const lbCounter  = document.getElementById('lb-counter');
+    const lbClose    = document.getElementById('lb-close');
+    const lbPrev     = document.getElementById('lb-prev');
+    const lbNext     = document.getElementById('lb-next');
+    const lbBackdrop = document.getElementById('lb-backdrop');
+
+    /* ─── Build Cards ────────────────────────────────────────────── */
+    function buildCards() {
+      grid.innerHTML = '';
+
+      IMAGES.forEach((img, i) => {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'card-wrapper';
+        wrapper.dataset.category = img.category;
+        wrapper.dataset.index    = i;
+        wrapper.setAttribute('role', 'listitem');
+
+        wrapper.innerHTML = `
+          <article class="gallery-card" tabindex="0" aria-label="Open ${img.title}">
+            <div class="card-img-wrap">
+              <img src="${IMG_BASE}${img.src}" alt="${img.title}" loading="lazy" />
+            </div>
+            <div class="card-info">
+              <span class="card-category">${img.category}</span>
+              <div class="card-title">${img.title}</div>
+              <div class="card-subtitle">${img.subtitle}</div>
+            </div>
+            <div class="card-open-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                   stroke-linecap="round" stroke-linejoin="round">
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+              </svg>
+            </div>
+          </article>`;
+
+        const card = wrapper.querySelector('.gallery-card');
+
+        /* Open lightbox */
+        card.addEventListener('click', () => openLightbox(i));
+        card.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(i); }
+        });
+
+        /* 3D Tilt */
+        card.addEventListener('mousemove',  onCardTilt);
+        card.addEventListener('mouseleave', onCardUntilt);
+
+        grid.appendChild(wrapper);
+      });
+
+      /* Staggered scroll-reveal */
+      const observer = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (entry.isIntersecting) {
+            const w = entry.target;
+            const delay = parseInt(w.dataset.index, 10) * 70;
+            setTimeout(() => w.classList.add('revealed'), delay);
+            observer.unobserve(w);
+          }
+        });
+      }, { threshold: 0.1 });
+
+      document.querySelectorAll('.card-wrapper').forEach(c => observer.observe(c));
+    }
+
+    /* ─── 3D Tilt Effect ─────────────────────────────────────────── */
+    function onCardTilt(e) {
+      const card  = e.currentTarget;
+      const rect  = card.getBoundingClientRect();
+      const x     = (e.clientX - rect.left) / rect.width  - 0.5;
+      const y     = (e.clientY - rect.top)  / rect.height - 0.5;
+      const tiltX = -(y * 14).toFixed(2);
+      const tiltY =  (x * 14).toFixed(2);
+
+      card.style.transform =
+        `perspective(900px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale3d(1.04,1.04,1.04)`;
+    }
+
+    function onCardUntilt(e) {
+      e.currentTarget.style.transform = '';
+    }
+
+    /* ─── Filtering ──────────────────────────────────────────────── */
+    filterBar.addEventListener('click', e => {
+      const btn = e.target.closest('.filter-btn');
+      if (!btn) return;
+      const filter = btn.dataset.filter;
+      if (filter === activeFilter) return;
+
+      filterBar.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeFilter = filter;
+      applyFilter();
+    });
+
+    function applyFilter() {
+      document.querySelectorAll('.card-wrapper').forEach(wrapper => {
+        const matches = activeFilter === 'all' || wrapper.dataset.category === activeFilter;
+        if (matches) {
+          wrapper.classList.remove('hidden', 'hiding');
+        } else {
+          wrapper.classList.add('hiding');
+          setTimeout(() => wrapper.classList.add('hidden'), 400);
+        }
+      });
+      rebuildVisibleItems();
+    }
+
+    function rebuildVisibleItems() {
+      visibleItems = IMAGES.filter(img =>
+        activeFilter === 'all' || img.category === activeFilter
+      );
+    }
+
+    /* ─── Lightbox ───────────────────────────────────────────────── */
+    function openLightbox(globalIndex) {
+      rebuildVisibleItems();
+      const img = IMAGES[globalIndex];
+      lbIndex   = visibleItems.findIndex(v => v.id === img.id);
+      if (lbIndex === -1) lbIndex = 0;
+      renderLightboxImage(false);
+      lightbox.classList.add('open');
+      document.body.style.overflow = 'hidden';
+      lbClose.focus();
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function renderLightboxImage(fade) {
+      const item = visibleItems[lbIndex];
+      if (!item) return;
+
+      if (fade) {
+        lbImg.classList.add('fading');
+        setTimeout(() => {
+          lbImg.src = IMG_BASE + item.src;
+          lbImg.alt = item.title;
+          lbImg.classList.remove('fading');
+        }, 230);
+      } else {
+        lbImg.src = IMG_BASE + item.src;
+        lbImg.alt = item.title;
+      }
+
+      lbTitle.textContent    = item.title;
+      lbSubtitle.textContent = item.subtitle;
+      lbCat.textContent      = item.category.toUpperCase();
+      lbCounter.textContent  = `${lbIndex + 1}  /  ${visibleItems.length}`;
+
+      lbPrev.style.display = visibleItems.length > 1 ? 'flex' : 'none';
+      lbNext.style.display = visibleItems.length > 1 ? 'flex' : 'none';
+    }
+
+    function lbNavigate(dir) {
+      lbIndex = (lbIndex + dir + visibleItems.length) % visibleItems.length;
+      renderLightboxImage(true);
+    }
+
+    lbClose.addEventListener('click',    closeLightbox);
+    lbBackdrop.addEventListener('click', closeLightbox);
+    lbPrev.addEventListener('click', e  => { e.stopPropagation(); lbNavigate(-1); });
+    lbNext.addEventListener('click', e  => { e.stopPropagation(); lbNavigate(+1); });
+
+    /* Keyboard */
+    document.addEventListener('keydown', e => {
+      if (!lightbox.classList.contains('open')) return;
+      if (e.key === 'Escape')     closeLightbox();
+      if (e.key === 'ArrowLeft')  lbNavigate(-1);
+      if (e.key === 'ArrowRight') lbNavigate(+1);
+    });
+
+    /* Touch / Swipe */
+    let touchStartX = 0;
+    lightbox.addEventListener('touchstart', e => {
+      touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+    lightbox.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 50) lbNavigate(dx < 0 ? 1 : -1);
+    });
+
+    /* ─── Init ───────────────────────────────────────────────────── */
+    buildCards();
+    rebuildVisibleItems();
+  </script>
+</body>
+</html>
